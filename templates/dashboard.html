@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Travel Analytics Pro</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.3.2/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2/dist/echarts-gl.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+    <style>
+        /* --- 全局暗黑主题定义 --- */
+        :root {
+            --bg-color: #000000;
+            --card-bg: rgba(28, 28, 30, 0.7);
+            --apple-blue: #0A84FF;
+            --apple-orange: #FF9F0A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #8E8E93;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+            padding-bottom: 50px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 毛玻璃卡片 */
+        .apple-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 24px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .card-title {
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--apple-blue);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* iOS 风格输入框 */
+        .apple-input, .apple-select {
+            background: rgba(118, 118, 128, 0.24);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            padding: 12px;
+            width: 100%;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        .apple-input:focus, .apple-select:focus {
+            outline: none;
+            background: rgba(118, 118, 128, 0.4);
+            box-shadow: 0 0 0 2px var(--apple-blue);
+        }
+
+        /* 修复下拉菜单在暗黑模式下的背景 */
+        option { background-color: #1c1c1e; color: white; }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: block;
+            font-weight: 500;
+        }
+
+        /* 苹果风按钮 */
+        .btn-apple {
+            background: var(--apple-blue);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 20px;
+            width: 100%;
+            font-weight: 600;
+            transition: transform 0.1s;
+        }
+        .btn-apple:hover { background: #0077ED; transform: scale(1.02); color: white; }
+        .btn-apple:active { transform: scale(0.98); }
+
+        .result-text { font-size: 1.8rem; font-weight: bold; color: var(--apple-orange); }
+    </style>
+</head>
+<body>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <div>
+            <div style="font-size:0.8rem; color:#888; letter-spacing:1px; text-transform:uppercase;">Course Design Project</div>
+            <h3 style="font-weight:700;">✈️ AI Travel Analytics Pro</h3>
+        </div>
+        <button id="btn-import" class="btn btn-outline-light rounded-pill px-4">
+            <span style="margin-right:5px">☁️</span> 重置/刷新数据
+        </button>
+    </div>
+
+    <div class="apple-card" style="height: 500px; padding: 0; overflow: hidden; position: relative;">
+        <div id="chart-globe" style="width: 100%; height: 100%;"></div>
+        <div style="position: absolute; top: 24px; left: 24px; pointer-events: none;">
+            <h4 style="color:white; text-shadow: 0 2px 10px black; font-weight:700;">🌍 Global 3D Routes</h4>
+            <div style="color:rgba(255,255,255,0.7); font-size:0.9rem;">Real-time passenger flow visualization</div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="apple-card">
+                <div class="card-title">
+                    <span>🔮 智能预测 (AI Prediction)</span>
+                    <span style="font-size:0.8rem; color:#666; font-weight:400;">Model v2.0</span>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <label>Age (年龄)</label>
+                        <input type="number" id="p-age" class="apple-input" value="28">
+                        <label>Gender (性别)</label>
+                        <select id="p-gender" class="apple-select">
+                            <option value="Male">Male (男)</option>
+                            <option value="Female">Female (女)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Nationality (国籍)</label>
+                        <select id="p-nat" class="apple-select"><option>Loading...</option></select>
+                        <label>Destination (目的地)</label>
+                        <select id="p-dest" class="apple-select"><option>Loading...</option></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Accommodation ($)</label>
+                        <input type="number" id="p-acc" class="apple-input" value="1000">
+                        <label>Transport ($)</label>
+                        <input type="number" id="p-trans" class="apple-input" value="500">
+                    </div>
+                </div>
+
+                <div class="mt-2 d-flex align-items-center justify-content-between p-3 rounded" style="background:rgba(255,255,255,0.05);">
+                    <button onclick="predict()" class="btn-apple" style="width: auto; padding-left:30px; padding-right:30px;">
+                        🚀 开始计算
+                    </button>
+                    <div class="text-end">
+                        <div style="font-size:0.8rem; color:#8E8E93;">Predicted Duration</div>
+                        <div><span id="pred-res" class="result-text">--</span> <span style="font-size:1rem;">Days</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="apple-card" style="height: 100%; border: 1px solid var(--apple-orange);">
+                <div class="card-title" style="color: var(--apple-orange);">
+                    <span>💡 目的地推荐 (Recommender)</span>
+                </div>
+                <p style="font-size: 0.9rem; color: #aaa; margin-bottom:20px;">
+                    不知道去哪玩？输入你的总预算，AI 帮你从历史数据中挑选性价比最高的去处。
+                </p>
+
+                <label>Total Budget ($)</label>
+                <input type="number" id="rec-budget" class="apple-input" value="2000" style="font-size: 1.2rem; color: var(--apple-orange); font-weight:bold;">
+
+                <button onclick="recommend()" class="btn-apple mt-3" style="background: var(--apple-orange);">
+                    🎲 生成推荐方案
+                </button>
+
+                <div class="mt-4 text-center">
+                    <div style="font-size: 0.8rem; color: #8E8E93; text-transform:uppercase; letter-spacing:1px;">Top Recommendation</div>
+                    <div id="rec-res" style="font-size: 2rem; font-weight: 800; color: white; margin-top:5px;">Wait...</div>
+                    <div id="rec-cost" style="color: #32D74B; font-weight:600; margin-top:5px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="apple-card">
+                <div class="card-title">📊 旅客国籍分布</div>
+                <div id="chart-pie" style="height: 350px;"></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="apple-card">
+                <div class="card-title">💰 年龄与消费趋势</div>
+                <div id="chart-bar" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 初始化图表实例
+    var chartGlobe = echarts.init(document.getElementById('chart-globe'));
+    var chartPie = echarts.init(document.getElementById('chart-pie'));
+    var chartBar = echarts.init(document.getElementById('chart-bar'));
+
+    // --- 页面加载主逻辑 ---
+    function init() {
+        $.get('/analysis/api/chart/', function(res) {
+            // 1. 动态填充下拉菜单 (AI 预测用)
+            var natSelect = $('#p-nat');
+            var destSelect = $('#p-dest');
+
+            // 清空旧选项，保留一个 Loading 占位防止闪烁
+            natSelect.empty();
+            destSelect.empty();
+
+            res.nat_options.forEach(opt => natSelect.append(`<option value="${opt}">${opt}</option>`));
+            res.dest_options.forEach(opt => destSelect.append(`<option value="${opt}">${opt}</option>`));
+
+            // 设置默认选中值 (提升体验)
+            natSelect.val('American');
+            destSelect.val('London, UK');
+
+            // 2. 绘制所有图表
+            drawCharts(res);
+        });
+    }
+
+    // --- 绘图逻辑 ---
+    function drawCharts(res) {
+        // [3D 地球] 配置 (使用本地图片)
+        chartGlobe.setOption({
+            backgroundColor: '#000',
+            globe: {
+                // 核心：使用本地图片路径，确保离线可用
+                baseTexture: '/static/img/earth.jpg',
+                heightTexture: '/static/img/earth.jpg', // 复用同一张图做凹凸纹理
+                environment: '/static/img/starfield.jpg', // 星空背景
+
+                shading: 'lambert',
+                atmosphere: { show: true, glowOuter: 10 },
+                viewControl: {
+                    autoRotate: true,
+                    autoRotateSpeed: 5,
+                    distance: 240
+                }
+            },
+            series: [{
+                type: 'lines3D',
+                coordinateSystem: 'globe',
+                effect: {
+                    show: true,
+                    period: 4,
+                    trailWidth: 3,
+                    trailLength: 0.6,
+                    trailOpacity: 1
+                },
+                lineStyle: {
+                    width: 1,
+                    color: '#0A84FF',
+                    opacity: 0.4
+                },
+                blendMode: 'lighter',
+                data: res.routes // 后端传来的航线数据
+            }]
+        });
+
+        // [饼图] 国籍分布 (Apple 甜甜圈风格)
+        chartPie.setOption({
+            color: ['#0A84FF', '#5E5CE6', '#BF5AF2', '#FF375F', '#FF9F0A', '#30D158', '#64D2FF'],
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            legend: {
+                type: 'scroll',
+                bottom: 0,
+                textStyle: { color: '#8E8E93' },
+                pageIconColor: '#0A84FF',
+                pageTextStyle: { color: '#8E8E93' }
+            },
+            series: [{
+                type: 'pie',
+                radius: ['45%', '70%'],
+                center: ['50%', '45%'],
+                itemStyle: {
+                    borderRadius: 5,
+                    borderColor: '#1c1c1e', // 边框同背景色，制造间隙
+                    borderWidth: 3
+                },
+                label: { show: false },
+                data: res.nationality_labels.map((l, i) => ({ value: res.nationality_values[i], name: l }))
+            }]
+        });
+
+        // [柱状图] 消费趋势 (渐变圆角)
+        chartBar.setOption({
+            tooltip: { trigger: 'axis' },
+            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: {
+                type: 'category',
+                data: res.scatter_ages,
+                axisLabel: { color: '#8E8E93' },
+                axisLine: { show: false },
+                axisTick: { show: false }
+            },
+            yAxis: {
+                type: 'value',
+                splitLine: { lineStyle: { type: 'dashed', color: '#333' } },
+                axisLabel: { color: '#8E8E93' }
+            },
+            series: [{
+                name: 'Avg Cost',
+                type: 'bar',
+                data: res.scatter_costs,
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#0A84FF' },
+                        { offset: 1, color: 'rgba(10, 132, 255, 0.1)' }
+                    ]),
+                    borderRadius: [4, 4, 0, 0]
+                }
+            }]
+        });
+    }
+
+    // --- 核心功能交互 ---
+
+    // 1. 预测功能
+    function predict() {
+        var btn = $(event.target);
+        var resBox = $('#pred-res');
+
+        btn.text('计算中...').prop('disabled', true);
+        resBox.css('opacity', 0.5);
+
+        $.get('/analysis/api/predict/', {
+            age: $('#p-age').val(),
+            gender: $('#p-gender').val(),
+            nationality: $('#p-nat').val(),
+            destination: $('#p-dest').val(),
+            acc_cost: $('#p-acc').val(),
+            trans_cost: $('#p-trans').val()
+        }, function(res) {
+            btn.html('🚀 开始计算').prop('disabled', false);
+            resBox.css('opacity', 1);
+
+            if(res.status === 'success') {
+                // 数字跳动效果
+                resBox.text(res.prediction);
+            } else {
+                alert('预测出错: ' + res.message);
+            }
+        });
+    }
+
+    // 2. 推荐功能
+    function recommend() {
+        var btn = $(event.target);
+        var budget = $('#rec-budget').val();
+
+        if(!budget) { alert("请输入预算！"); return; }
+
+        $('#rec-res').text('Calculating...');
+        $('#rec-cost').text('');
+
+        $.get('/analysis/recommend_dest/', { budget: budget }, function(res) {
+            if(res.status === 'success') {
+                $('#rec-res').text(res.dest_name);
+                $('#rec-cost').text('Avg Cost: $' + res.avg_cost);
+            } else {
+                $('#rec-res').text('No Option');
+                $('#rec-cost').text(res.message);
+            }
+        });
+    }
+
+    // 3. 导入数据功能
+    $('#btn-import').click(function() {
+        var btn = $(this);
+        var originText = btn.html();
+
+        btn.html('🔄 同步中...').prop('disabled', true);
+
+        $.get('/analysis/import_data/', function(res) {
+            if(res.status === 'success') {
+                // 导入成功后重新初始化页面
+                init();
+                alert('✅ 数据已刷新，共 ' + res.count + ' 条记录');
+            } else {
+                alert('❌ 失败: ' + res.message);
+            }
+            btn.html(originText).prop('disabled', false);
+        });
+    });
+
+    // --- 启动 ---
+    $(document).ready(function() {
+        init(); // 页面一打开就加载数据
+
+        // 窗口大小改变时自动重绘图表
+        window.onresize = function() {
+            chartGlobe.resize();
+            chartPie.resize();
+            chartBar.resize();
+        };
+    });
+</script>
+
+</body>
+</html>
